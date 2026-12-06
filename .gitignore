@@ -1,9 +1,11 @@
-@"
+
 # Visual Studio
 .vs/
 **/.vs/
+*.suo
+*.csproj.user
 
-# .NET
+# .NET build files
 **/bin/
 **/obj/
 
@@ -11,14 +13,20 @@
 **/node_modules/
 **/dist/
 
-# Environment variables
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+
+# ASP.NET local development settings
+**/appsettings.Development.json
 
 # IDE
 .idea/
 
 # Logs
 *.log
-"@ | Set-Content .gitignore
+
+# Operating system
+.DS_Store
+Thumbs.db
