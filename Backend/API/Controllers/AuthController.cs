@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers
 {
     [ApiController]
+
     [Route("api/[controller]")]
     public class AuthController : ControllerBase
     {
@@ -148,7 +149,7 @@ namespace API.Controllers
             {
                 HttpOnly = true,
                 Secure = isProduction || Request.IsHttps,
-                SameSite = SameSiteMode.Lax,
+                SameSite = SameSiteMode.None,
                 Path = "/api/auth"
             };
 
@@ -187,7 +188,7 @@ namespace API.Controllers
                 Path = "/",
                 Secure = Request.IsHttps,
                 HttpOnly = true,
-                SameSite = SameSiteMode.Lax
+                SameSite = SameSiteMode.None,
             });
 
             Response.Cookies.Delete(RefreshCookie, new CookieOptions
@@ -195,7 +196,7 @@ namespace API.Controllers
                 Path = "/api/auth",
                 Secure = Request.IsHttps,
                 HttpOnly = true,
-                SameSite = SameSiteMode.Lax
+                SameSite = SameSiteMode.None,
             });
         }
     }
