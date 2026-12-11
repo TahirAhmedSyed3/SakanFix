@@ -1,16 +1,19 @@
 
+using API.Authorization;
+using API.Constants;
 using API.Data;
 using API.Models;
 using API.Services.Auth;
+using API.Services.Organizations;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Read JWT configuration from User Secrets
+// Read JWT configuration from User Secrets.
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("JWT Key is missing.");
 
@@ -20,12 +23,12 @@ var jwtIssuer = builder.Configuration["Jwt:Issuer"]
 var jwtAudience = builder.Configuration["Jwt:Audience"]
     ?? throw new InvalidOperationException("JWT Audience is missing.");
 
-// Decode our Base64 signing key
+// Decode our Base64 signing key.
 var signingKey = new SymmetricSecurityKey(
     Convert.FromBase64String(jwtKey)
 );
 
-// Configure JWT authentication
+// Configure JWT authentication.
 builder.Services
     .AddAuthentication(options =>
     {
@@ -37,15 +40,30 @@ builder.Services
     })
     .AddJwtBearer(options =>
     {
+        // Configure how incoming JWTs should be validated.
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = signingKey,
+
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+
+        // Read the access token from the browser cookie.
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
             {
-                // Check whether the request already contains an Authorization header.
                 var authorizationHeader =
                     context.Request.Headers.Authorization.ToString();
 
-                // If not, try to get the access token from the browser cookie.
                 if (string.IsNullOrEmpty(authorizationHeader) &&
                     context.Request.Cookies.TryGetValue(
                         "sakanfix_access", out var accessToken))
@@ -58,25 +76,23 @@ builder.Services
         };
     });
 
-// Register services required by ASP.NET Core Identity
+// Register services required by ASP.NET Core Identity.
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddDataProtection();
 
-// Configure SQL Server and Entity Framework Core
+// Configure SQL Server and Entity Framework Core.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")
     )
 );
 
-// Configure ASP.NET Core Identity
+// Configure ASP.NET Core Identity.
 builder.Services
     .AddIdentityCore<ApplicationUser>(options =>
     {
-        // User settings
         options.User.RequireUniqueEmail = true;
 
-        // Password settings
         options.Password.RequiredLength = 8;
         options.Password.RequireDigit = true;
         options.Password.RequireUppercase = true;
@@ -88,16 +104,45 @@ builder.Services
     .AddSignInManager()
     .AddDefaultTokenProviders();
 
+// Register application services.
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IOrganizationService, OrganizationService>();
 
-// Controllers
+// Register services required for organization authorization.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentOrganization, CurrentOrganization>();
+
+// Register our custom authorization handler.
+builder.Services.AddScoped<IAuthorizationHandler, OrganizationRoleHandler>();
+
+// Configure authorization policies.
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("RequireOwner", policy =>
+        policy.Requirements.Add(
+            new OrganizationRoleRequirement(OrganizationRoles.Owner)));
+
+    options.AddPolicy("RequireManager", policy =>
+        policy.Requirements.Add(
+            new OrganizationRoleRequirement(OrganizationRoles.Manager)));
+
+    options.AddPolicy("RequireTenant", policy =>
+        policy.Requirements.Add(
+            new OrganizationRoleRequirement(OrganizationRoles.Tenant)));
+
+    options.AddPolicy("RequireTechnician", policy =>
+        policy.Requirements.Add(
+            new OrganizationRoleRequirement(OrganizationRoles.Technician)));
+});
+
+// Register controllers.
 builder.Services.AddControllers();
 
-// Swagger
+// Configure Swagger.
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Allow the React frontend to communicate with the API.
+// Configure CORS for the React frontend.
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -112,7 +157,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// HTTP request pipeline
+// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -125,7 +170,6 @@ app.UseCors("Frontend");
 
 app.UseAuthentication();
 app.UseAuthorization();
-
 
 app.MapControllers();
 

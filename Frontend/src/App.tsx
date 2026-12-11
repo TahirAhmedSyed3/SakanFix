@@ -14,8 +14,19 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
+      {/* All authenticated users can access these routes. */}
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
+      </Route>
+
+      {/* Only Owners and Managers can access Properties. */}
+      <Route element={<ProtectedRoute allowedRoles={['Owner', 'Manager']} />}>
+        {/* We'll add the Properties page here later. */}
+      </Route>
+
+      {/* Owners, Managers and Technicians can access Work Orders. */}
+      <Route element={<ProtectedRoute allowedRoles={['Owner', 'Manager', 'Technician']} />}>
+        {/* We'll add the Work Orders page here later. */}
       </Route>
 
       <Route path="*" element={<h1>404 - Page Not Found</h1>} />
