@@ -30,3 +30,6 @@
 # Operating system
 .DS_Store
 Thumbs.db
+
+# User-uploaded files and runtime storage
+**/App_Data/

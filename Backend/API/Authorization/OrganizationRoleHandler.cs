@@ -19,17 +19,23 @@ namespace API.Authorization
             AuthorizationHandlerContext context,
             OrganizationRoleRequirement requirement)
         {
-            // Retrieve the authenticated user's verified organization membership.
+            // Get the user's currently selected organization.
             var organization = await _currentOrganization.GetAsync();
 
-            // Compare the actual database role with the required role.
-            if (organization != null &&
+            // No valid organization membership means access is denied.
+            if (organization == null)
+                return;
+
+            // Check whether the user's role matches ANY allowed role.
+            bool hasRequiredRole = requirement.RequiredRoles.Any(role =>
                 string.Equals(
                     organization.Role,
-                    requirement.RequiredRole,
-                    StringComparison.OrdinalIgnoreCase))
+                    role,
+                    StringComparison.OrdinalIgnoreCase));
+
+            // Grant access if at least one role matches.
+            if (hasRequiredRole)
             {
-                // Tell ASP.NET Core that this requirement is satisfied.
                 context.Succeed(requirement);
             }
         }

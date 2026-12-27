@@ -1,5 +1,5 @@
 
-import axios from 'axios'
+import axios, { AxiosHeaders } from 'axios'
 import useOrganizationStore from '../store/organizationStore'
 
 const api = axios.create({
@@ -16,9 +16,14 @@ api.interceptors.request.use((config) => {
   const selectedOrganization =
     useOrganizationStore.getState().selectedOrganization
 
+  // Ensure Axios headers are initialized.
+  config.headers = AxiosHeaders.from(config.headers)
+
   if (selectedOrganization) {
-    config.headers['X-Organization-Id'] =
-      selectedOrganization.id
+    config.headers.set(
+      'X-Organization-Id',
+      String(selectedOrganization.id)
+    )
   }
 
   return config

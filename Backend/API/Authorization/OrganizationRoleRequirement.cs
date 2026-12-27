@@ -1,14 +1,15 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿
+using Microsoft.AspNetCore.Authorization;
 
 namespace API.Authorization
 {
     public class OrganizationRoleRequirement : IAuthorizationRequirement
     {
-        public string RequiredRole { get; }
+        public IReadOnlyCollection<string> RequiredRoles { get; }
 
-        public OrganizationRoleRequirement(string requiredRole)
+        public OrganizationRoleRequirement(params string[] requiredRoles)
         {
-            RequiredRole = requiredRole;
+            RequiredRoles = requiredRoles;
         }
     }
 }

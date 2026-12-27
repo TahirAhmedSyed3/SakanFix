@@ -22,5 +22,9 @@
         public DateTime JoinedAt { get; set; } = DateTime.UtcNow;
 
         public bool IsActive { get; set; } = true;
+
+        // Technician specializations within this organization.
+        public ICollection<OrganizationMemberSpecialization> Specializations { get; set; }
+            = new List<OrganizationMemberSpecialization>();
     }
 }

@@ -1,7 +1,9 @@
 ﻿
 using API.DTOs.Auth;
+using API.Models;
 using API.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -13,9 +15,17 @@ namespace API.Controllers
     {
         private readonly IAuthService _authService;
 
-        public AuthController(IAuthService authService)
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IWebHostEnvironment _environment;
+
+        public AuthController(
+            IAuthService authService,
+            UserManager<ApplicationUser> userManager,
+            IWebHostEnvironment environment)
         {
             _authService = authService;
+            _userManager = userManager;
+            _environment = environment;
         }
 
         // Cookie names used by the application.
@@ -62,6 +72,48 @@ namespace API.Controllers
                     message = "Invalid email or password."
                 });
             }
+        }
+
+        // TEMPORARY: Development-only Technician password reset.
+        [AllowAnonymous]
+        [HttpPost("dev-reset-technician-password")]
+        public async Task<IActionResult> ResetTechnicianPassword()
+        {
+            // Never allow this endpoint outside development.
+            if (!_environment.IsDevelopment() ||
+                (Request.Host.Host != "localhost" &&
+                 Request.Host.Host != "127.0.0.1"))
+            {
+                return NotFound();
+            }
+
+            var user = await _userManager.FindByEmailAsync(
+                "technician@sakanfix.com");
+
+            if (user == null)
+            {
+                return NotFound(new { message = "Technician account not found." });
+            }
+
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+
+            var result = await _userManager.ResetPasswordAsync(
+                user,
+                token,
+                "Tech@123456");
+
+            if (!result.Succeeded)
+            {
+                return BadRequest(new
+                {
+                    errors = result.Errors.Select(e => e.Description)
+                });
+            }
+
+            return Ok(new
+            {
+                message = "Technician password reset successfully."
+            });
         }
 
         // POST: api/auth/refresh

@@ -1,4 +1,7 @@
-﻿namespace API.Models
+﻿
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
+
+namespace API.Models
 {
     public class Organization
     {
@@ -16,6 +19,12 @@
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public ICollection<OrganizationMember> Members { get; set; } = new List<OrganizationMember>();
+        // An organization can have multiple members.
+        public ICollection<OrganizationMember> Members { get; set; }
+            = new List<OrganizationMember>();
+
+        // An organization can manage multiple properties.
+        public ICollection<Property> Properties { get; set; }
+            = new List<Property>();
     }
 }
